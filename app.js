@@ -3,8 +3,8 @@
    they're independent strings in separate files, nothing keeps them in sync
    automatically. This one is just for you to visually confirm you're on the
    latest build; it has no effect on caching. */
-const APP_VERSION = 'v8.61';
-const APP_VERSION_DATE = '2026-11-01';
+const APP_VERSION = 'v8.62';
+const APP_VERSION_DATE = '2026-12-03';
 (function initVersionBadge(){
   const el = document.getElementById('versionBadge');
   if(el) el.textContent = `${APP_VERSION} · ${APP_VERSION_DATE}`;
@@ -1378,6 +1378,7 @@ function makeCard(p){
     <button class="card-me-btn${p.id===viewerId?' on':''}" title="${p.id===viewerId?'取消「我」视角':'设为「我」（视角）'}">我</button>
     <div class="avatar"${isDeceased(p) ? ' title="已故"' : ''}>${avatarInner}</div>
     <div class="cname">${escapeHtml(showName ? p.name : kinTitle)}</div>
+    <div class="cchr">${escapeHtml(p.christian || '')}</div>
     ${kinLine}
     <div class="cspan">${escapeHtml(lifespanShort(p))}</div>
     <div class="corder">${escapeHtml(birthOrderLabel(p))}</div>
@@ -2403,7 +2404,7 @@ function renderHiddenPanel(){
   const list = document.getElementById('hiddenList');
   const q = (document.getElementById('filterSearch').value || '').trim().toLowerCase();
   const relevant = people.filter(p=> (p.treeId||'main')===currentTreeId || isBridgePerson(p.id));
-  const items = relevant.filter(p=> !q || p.name.toLowerCase().includes(q));
+  const items = relevant.filter(p=> !q || (p.name+' '+(p.christian||'')).toLowerCase().includes(q));
   if(items.length===0){
     list.innerHTML = '<div class="none" style="padding:10px;">没有找到匹配的成员</div>';
     return;
@@ -2521,6 +2522,7 @@ function renderSidePanel(){
       <div class="detail-avatar">${photoSrc(p)?`<img src="${escapeHtml(photoSrc(p))}">`:initials(p.name)}</div>
     </div>
     <div class="detail-name">${escapeHtml(p.name)} ${p.hidden?'<span style="color:var(--danger); font-size:12px; font-weight:600;">（已隐藏）</span>':''}</div>
+    ${p.christian ? `<div class="detail-christian">${escapeHtml(p.christian)}</div>` : ''}
     <div class="detail-years">${yearsLabel(p) || '　'}</div>
     ${paiziBoxHtml(p)}
     ${isBridgePerson(p.id) ? `<div class="bridge-notice" data-goto-tree-panel="${escapeHtml(p.id)}">🔗 属于「${escapeHtml((trees.find(t=>t.id===(p.treeId||'main'))||{}).name||'其他家族')}」— 点击前往查看</div>` : ''}
@@ -2625,6 +2627,7 @@ function openModal(id, preset){
   const overlay = document.getElementById('modalOverlay');
   document.getElementById('modalTitle').textContent = id ? '编辑成员' : '添加成员';
   document.getElementById('fName').value = '';
+  document.getElementById('fChristian').value = '';
   document.getElementById('fBirth').value = '';
   document.getElementById('fDeath').value = '';
   document.getElementById('fDeathUnknown').checked = false;
@@ -2643,6 +2646,7 @@ function openModal(id, preset){
   if(id){
     const p = personById(id);
     document.getElementById('fName').value = p.name || '';
+    document.getElementById('fChristian').value = p.christian || '';
     document.getElementById('fBirth').value = p.birth || '';
     document.getElementById('fDeath').value = isDeathYearUnknown(p) ? '' : (p.death || '');
     document.getElementById('fDeathUnknown').checked = isDeathYearUnknown(p);
@@ -2777,6 +2781,7 @@ function cancelModal(){
 
 function saveModal(){
   const name = document.getElementById('fName').value.trim();
+  const christian = document.getElementById('fChristian').value.trim().slice(0,60) || undefined;
   if(!name){ toast('请填写姓名'); return; }
   pushHistory();
   const gender = document.querySelector('input[name=gender]:checked').value;
@@ -2793,7 +2798,7 @@ function saveModal(){
     const p = personById(editingId);
     // clean old spouse links then relink
     people.forEach(x=>{ if(x.spouses) x.spouses = x.spouses.filter(id=>id!==editingId); });
-    p.name=name; p.gender=gender; p.birth=birth; p.death=death; p.country=country; p.notes=notes; p.birthOrder=birthOrder;
+    p.name=name; p.christian=christian; p.gender=gender; p.birth=birth; p.death=death; p.country=country; p.notes=notes; p.birthOrder=birthOrder;
     p.photoId = modalPhotoId;
     p.parents = parentIds;
     p.parentTypes = collectParentTypes(parentIds);
@@ -2813,7 +2818,7 @@ function saveModal(){
     toast('已更新 ' + name);
   } else {
     const newId = uid();
-    const newPerson = { id:newId, name, gender, birth, death, country, notes, birthOrder, photoId: modalPhotoId, parents: parentIds, parentTypes: collectParentTypes(parentIds), spouses: spouseIds, siblings: siblingIds, treeId: currentTreeId };
+    const newPerson = { id:newId, name, christian, gender, birth, death, country, notes, birthOrder, photoId: modalPhotoId, parents: parentIds, parentTypes: collectParentTypes(parentIds), spouses: spouseIds, siblings: siblingIds, treeId: currentTreeId };
     people.push(newPerson);
     siblingIds.forEach(sid=>{
       const sb = personById(sid);
@@ -2851,7 +2856,7 @@ function handleSearch(){
   const q = document.getElementById('searchInput').value.trim().toLowerCase();
   const box = document.getElementById('searchResults');
   if(!q){ box.classList.remove('show'); box.innerHTML=''; return; }
-  const matches = people.filter(p=>p.name.toLowerCase().includes(q)).slice(0,8);
+  const matches = people.filter(p=>(p.name+' '+(p.christian||'')).toLowerCase().includes(q)).slice(0,8);
   if(matches.length===0){
     box.innerHTML = `<div class="search-item" style="color:var(--ink-soft)">未找到匹配成员</div><div class="search-item search-add" data-add-name="${escapeHtml(q)}">＋ 没找到？添加「${escapeHtml(document.getElementById('searchInput').value.trim())}」</div>`;
     box.classList.add('show');
@@ -3110,6 +3115,7 @@ function validateAndNormalizePeople(rawPeople){
     cleaned.push({
       id,
       name: importStr(raw.name, '未命名'),
+      christian: importStr(raw.christian).slice(0,60) || undefined,
       gender,
       birth: importStr(raw.birth),
       death: importStr(raw.death),

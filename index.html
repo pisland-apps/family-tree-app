@@ -757,6 +757,10 @@ input:focus-visible{outline:2px solid var(--accent-2); outline-offset:1px;}
   #compactBtn,#helpBtn,#lockNowBtn,#changePasscodeBtn,#exportBtn,#importBtn,#navBackBtn,#navForwardBtn{display:none;}
 }
 
+/* v8.62 洗名：显示在中文名下方 */
+.card .cchr{display:block; font-size:11px; font-style:italic; color:var(--ink-soft); line-height:1.2; margin-top:2px; max-width:112px; margin-left:auto; margin-right:auto; word-break:break-word;}
+.card .cchr:empty{display:none;}
+.detail-christian{text-align:center; font-size:13px; font-style:italic; color:var(--ink-soft); margin-top:-2px; margin-bottom:2px;}
 /* ===== v8.3 compact (icon-style) view ===== */
 .btn.active{background:var(--accent); color:#fff; border-color:var(--accent);}
 .card .corder{display:none;}
@@ -1249,6 +1253,10 @@ body:not(.compact-view) .card.focus-pulse{animation:ftPulse .8s ease-in-out 3;}
       <div class="field">
         <label>姓名 *</label>
         <input type="text" id="fName" placeholder="例如：王建国">
+      </div>
+      <div class="field">
+        <label>洗名 / Christian name <span class="hint">（选填，显示在姓名下方）</span></label>
+        <input type="text" id="fChristian" placeholder="例如：Peter / 彼得" maxlength="60" autocomplete="off">
       </div>
       <div class="field-row">
         <div class="field">
